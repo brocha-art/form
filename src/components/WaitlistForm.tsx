@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BrochaLogo from "./BrochaLogo";
-import { getSupabase } from "@/lib/supabase";
 
 const CATEGORIAS = ["Artista", "Coleccionista", "Aprendiz"] as const;
 type Categoria = (typeof CATEGORIAS)[number];
@@ -40,23 +39,16 @@ export default function WaitlistForm() {
     }
 
     setLoading(true);
-    const { error: dbError } = await getSupabase().from("waitlist").insert([
-      {
-        nombre: form.nombre,
-        apellido: form.apellido,
-        email: form.email,
-        telefono: form.telefono,
-        categorias,
-      },
-    ]);
+    const res = await fetch("/api/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...form, categorias }),
+    });
+    const data = await res.json();
     setLoading(false);
 
-    if (dbError) {
-      if (dbError.code === "23505") {
-        setError("Este email ya está registrado.");
-      } else {
-        setError("Ocurrió un error. Inténtalo de nuevo.");
-      }
+    if (!res.ok) {
+      setError(data.error || "Ocurrió un error. Inténtalo de nuevo.");
       return;
     }
 
